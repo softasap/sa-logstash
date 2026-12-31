@@ -1,0 +1,36 @@
+---
+# RULE: no play-level become (include_role inherits it) — pre-tasks needing
+# root carry their own become: true.
+- name: Converge
+  hosts: all
+
+  pre_tasks:
+    - name: Display role under test
+      ansible.builtin.debug:
+        var: role_under_test
+
+    - name: Set default facts
+      ansible.builtin.set_fact:
+        remote_ip_address: "{{ ansible_host }}"
+
+    # geerlingguy images ship months-old apt lists — refresh before the role
+    # installs from the Elastic repo. cache_valid_time keeps idempotence green.
+    - name: Refresh apt package lists
+      ansible.builtin.apt:
+        update_cache: true
+        cache_valid_time: 86400
+      become: true
+      retries: 5
+      delay: 30
+      register: apt_refresh
+      until: apt_refresh is not failed
+      when: ansible_pkg_mgr == 'apt'
+
+  tasks:
+    - name: Apply role under test
+      ansible.builtin.include_role:
+        name: "{{ role_under_test }}"
+      vars:
+        # role service tasks skip enable/start when docker_test is defined
+        # (containers may lack systemd as PID 1)
+        docker_test: true

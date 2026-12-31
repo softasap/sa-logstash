@@ -1,0 +1,54 @@
+---
+- name: Verify logstash installation (docker)
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Verify | Collect package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify | Assert logstash package present
+      ansible.builtin.assert:
+        that:
+          - "'logstash' in ansible_facts.packages"
+        fail_msg: "logstash package is not installed"
+        success_msg: "logstash package is installed"
+
+    - name: Verify | Stat logstash layout paths
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: logstash_layout
+      with_items:
+        - /usr/share/logstash/bin/logstash
+        - /etc/logstash
+        - /etc/logstash/conf.d
+
+    - name: Verify | Assert logstash layout exists
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: "{{ item.item }} is missing"
+        success_msg: "{{ item.item }} exists"
+      with_items: "{{ logstash_layout.results }}"
+
+    # GOLD functional acceptance: execute the installed logstash and prove it
+    # reports a version. No systemd-dependent assertions here — the role skips
+    # service enable/start when docker_test is defined and containers may lack
+    # systemd as PID 1. timeout bounds the JVM startup (slower in a container).
+    - name: Verify | Execute logstash and report version (GOLD)
+      ansible.builtin.command: timeout 300 /usr/share/logstash/bin/logstash --version
+      register: logstash_gold
+      changed_when: false
+
+    - name: Verify | Assert logstash executed end-to-end
+      ansible.builtin.assert:
+        that:
+          - logstash_gold.rc == 0
+          - "((logstash_gold.stdout ~ ' ' ~ logstash_gold.stderr) | lower) is search('logstash [0-9]')"
+        fail_msg: "logstash did not execute: stdout={{ logstash_gold.stdout }} stderr={{ logstash_gold.stderr }}"
+        success_msg: "logstash executed successfully"
+
+    - name: Verify | Report installed logstash version
+      ansible.builtin.debug:
+        msg: "{{ (logstash_gold.stdout ~ ' ' ~ logstash_gold.stderr) | trim }}"
