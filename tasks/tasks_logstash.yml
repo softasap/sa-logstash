@@ -12,7 +12,10 @@
 - name: Logstash | Add Elastic GPG key to apt keyring
   ansible.builtin.get_url:
     url: https://artifacts.elastic.co/GPG-KEY-elasticsearch
-    dest: /usr/share/keyrings/elastic-elasticsearch.gpg
+    # The upstream file is ascii-armored; apt's signed-by only accepts an
+    # armored key under an .asc name — kept as .gpg apt rejects it as an
+    # "unsupported filetype" and every repo update dies with NO_PUBKEY.
+    dest: /usr/share/keyrings/elastic-elasticsearch.asc
     mode: "0644"
     force: false
   become: true
@@ -20,7 +23,7 @@
 
 - name: Logstash | Add Elastic apt repository
   ansible.builtin.apt_repository:
-    repo: "deb [signed-by=/usr/share/keyrings/elastic-elasticsearch.gpg] https://artifacts.elastic.co/packages/{{ logstash_repo_branch }}/apt stable main"
+    repo: "deb [signed-by=/usr/share/keyrings/elastic-elasticsearch.asc] https://artifacts.elastic.co/packages/{{ logstash_repo_branch }}/apt stable main"
     state: present
     update_cache: true
   become: true
