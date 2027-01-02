@@ -1,7 +1,5 @@
 ---
 # tasks file for sa-logstash
 
-  - include_tasks: tasks_java.yml  
-    when: option_install_java
-
-  - include_tasks: tasks_logstash.yml
+- name: Logstash | Install logstash
+  ansible.builtin.include_tasks: tasks_logstash.yml

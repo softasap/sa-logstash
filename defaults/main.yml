@@ -1,15 +1,23 @@
 ---
 # defaults file for sa-logstash
 
-role_dir: "{{role_path}}"
+role_dir: "{{ role_path }}"
 
+# Upstream Elastic repo branch to track (nginx_repo_branch pattern). The
+# default is the current major line — 9.x (stable 9.6.0 at port time,
+# 2026-12-29). Legacy roles pinned 6.x; switch by overriding this var.
+logstash_repo_branch: "9.x"
+# state for the logstash package — 'latest' keeps tracking the upstream repo
+# line instead of freezing whatever landed first
+logstash_state: latest
+
+# Logstash packages bundle their own JDK since 8.x — no separate java install
+# is needed. option_install_java stays accepted for backward compatibility
+# with older playbooks but is ignored.
 option_install_java: false
-java_version: 8
-java_debian_install_method: "source"
 
-
-logstash_base_dir: "/usr/share/logstash/"
-logstash_jdbc_dir: "{{logstash_base_dir}}/vendor/jar/jdbc"
+logstash_base_dir: "/usr/share/logstash"
+logstash_jdbc_dir: "{{ logstash_base_dir }}/vendor/jar/jdbc"
 
 logstash_plugins_install: []
 logstash_plugins_remove: []
@@ -17,9 +25,9 @@ logstash_plugins_remove: []
 logstash_jdbc_drivers: []
   # - {
   #   name: "mysql",
-  #   url: "https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-java-5.1.45.tar.gz"
+  #   url: "https://dev.mysql.com/get/Downloads/Connector-J/mysql-connector-j-8.4.0.tar.gz"
   #   }
   # - {
   #   name: "postgres",
-  #   url: "https://jdbc.postgresql.org/download/postgresql-42.1.4.jre7.jar"
+  #   url: "https://jdbc.postgresql.org/download/postgresql-42.7.4.jar"
   #   }

@@ -1,0 +1,4 @@
+---
+# molecule default vars for sa-logstash — intentionally light: the role's own
+# logstash_repo_branch (9.x upstream repo line) is the behavior under test;
+# override it per host here if a scenario needs to pin a different suite.
