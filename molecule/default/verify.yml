@@ -1,0 +1,65 @@
+---
+- name: Verify logstash installation
+  hosts: all
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Verify | Collect package facts
+      ansible.builtin.package_facts:
+        manager: auto
+
+    - name: Verify | Assert logstash package present
+      ansible.builtin.assert:
+        that:
+          - "'logstash' in ansible_facts.packages"
+        fail_msg: "logstash package is not installed"
+        success_msg: "logstash package is installed"
+
+    - name: Verify | Collect service facts
+      ansible.builtin.service_facts:
+
+    - name: Verify | Assert logstash service is enabled
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.services['logstash.service'].status == 'enabled'
+        fail_msg: "logstash service is not enabled"
+        success_msg: "logstash service is enabled"
+      when: ansible_facts.services['logstash.service'] is defined
+
+    - name: Verify | Stat logstash layout paths
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: logstash_layout
+      with_items:
+        - /usr/share/logstash/bin/logstash
+        - /etc/logstash
+        - /etc/logstash/conf.d
+
+    - name: Verify | Assert logstash layout exists
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+        fail_msg: "{{ item.item }} is missing"
+        success_msg: "{{ item.item }} exists"
+      with_items: "{{ logstash_layout.results }}"
+
+    # GOLD functional acceptance: actually EXECUTE the installed logstash (it
+    # is JVM-based and bundles its own JDK since 8.x) and prove it reports a
+    # version. Presence/version-string asserts alone do not count per §2i.
+    # timeout bounds the JVM startup so a hang fails loudly instead of blocking.
+    - name: Verify | Execute logstash and report version (GOLD)
+      ansible.builtin.command: timeout 180 /usr/share/logstash/bin/logstash --version
+      register: logstash_gold
+      changed_when: false
+
+    - name: Verify | Assert logstash executed end-to-end
+      ansible.builtin.assert:
+        that:
+          - logstash_gold.rc == 0
+          - "((logstash_gold.stdout ~ ' ' ~ logstash_gold.stderr) | lower) is search('logstash [0-9]')"
+        fail_msg: "logstash did not execute: stdout={{ logstash_gold.stdout }} stderr={{ logstash_gold.stderr }}"
+        success_msg: "logstash executed successfully"
+
+    - name: Verify | Report installed logstash version
+      ansible.builtin.debug:
+        msg: "{{ (logstash_gold.stdout ~ ' ' ~ logstash_gold.stderr) | trim }}"

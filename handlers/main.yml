@@ -1,2 +1,8 @@
 ---
-# handlers file for sa-logstash
+# handlers file for sa-logstash (restart-only; role tasks gate restarts on
+# docker_test themselves)
+- name: Restart logstash
+  ansible.builtin.service:
+    name: logstash
+    state: restarted
+  become: true
