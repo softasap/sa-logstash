@@ -80,6 +80,12 @@ Please adjust the path accordingly.
 
 
 
+## Migration notes
+
+### From 1.2.0
+
+- `option_install_java` — still accepted but has no effect. Logstash packages have bundled their own JDK since 8.x; there is nothing to toggle anymore.
+
 Copyright and license
 ---------------------
 
