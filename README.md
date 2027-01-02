@@ -1,6 +1,6 @@
 sa-logstash
 ===========
-[![Build Status](https://travis-ci.org/softasap/sa-logstash.svg?branch=master)](https://travis-ci.org/softasap/sa-logstash)
+[![Build Status](https://github.com/softasap/sa-logstash/workflows/CI/badge.svg?event=push)](https://github.com/softasap/sa-logstash/actions?query=workflow%3ACI)
 
 Installs Logstash, an open source, server-side data processing pipeline that ingests data from a multitude of sources simultaneously, transforms it, and then sends it to your favorite “stash.”
 
